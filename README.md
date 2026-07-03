@@ -1,4 +1,5 @@
 # SAG_DEMO
+HEAD
 
 Sistema web de la Secretaría de Agricultura y Ganadería de Honduras para
 administrar PIPC, PIPG y PIPA. La aplicación usa PHP, MySQL, Bootstrap y
@@ -46,3 +47,5 @@ protecciones mínimas de configuración.
 - Las acciones que cambian datos requieren autenticación, permiso y CSRF.
 - Los archivos deben validarse por tamaño, extensión y contenido MIME.
 - No deben agregarse datos simulados o endpoints provisionales al código activo.
+Reusltados de la mejor implementación de programa
+600f80a582368ee9986d6e4c4cf4e70fc41fd80b
