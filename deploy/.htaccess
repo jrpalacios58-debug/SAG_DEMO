@@ -1,0 +1,10 @@
+# Plantillas de configuración de servidor — nunca deben servirse por URL
+# (contienen ejemplos de rutas internas; no llevan secretos, pero no hay
+# razón para que sean públicas).
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

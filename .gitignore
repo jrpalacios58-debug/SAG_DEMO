@@ -1,0 +1,39 @@
+# =====================================================
+#  SAG_DEMO — .gitignore
+#
+#  Nunca subir: credenciales, datos de usuarios reales (evidencias,
+#  documentos con PII), logs con trazas internas, ni respaldos de BD.
+#  El repo es público en GitHub — esto es lo que evita que DNI, nombres,
+#  presupuestos y contraseñas de BD queden visibles a cualquiera en internet.
+# =====================================================
+
+# Credenciales y configuración local
+.env
+.env.*
+!.env.example
+
+# Logs (pueden contener datos internos/consultas SQL)
+error_log
+*.log
+logs/
+storage/
+
+# Archivos subidos por usuarios (evidencias, presupuesto, documentos con PII)
+uploads/
+public/uploads/*
+!public/uploads/*/.htaccess
+
+# Dumps o respaldos de base de datos
+*.sql.bak
+*.sqlbak
+*.dump
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencias (si en algún momento se agrega Composer/NPM)
+vendor/
+node_modules/

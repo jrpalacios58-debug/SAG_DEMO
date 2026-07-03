@@ -1,0 +1,75 @@
+# =====================================================
+#  SAG_DEMO — .htaccess raíz (seguridad)
+#
+#  HALLAZGO: no existía ningún .htaccess en la raíz del proyecto. Si el
+#  DocumentRoot del hosting apunta a esta carpeta (en vez de a public/),
+#  CUALQUIERA en internet puede pedir directamente:
+#    - error_log (6+ MB con trazas internas, hoy sin protección)
+#    - sql/*.sql (esquema completo de la base de datos)
+#    - migrar_*.php / test_*.php / diag_*.php / _check_*.php (algunos leen
+#      DNI y nombres de beneficiarios; migrar_009.php incluso puede
+#      RE-EJECUTAR una migración con ?modo=ejecutar)
+#    - core/, app/, config/ (código fuente e includes que nunca deberían
+#      llamarse directo por URL)
+#
+#  Este archivo NO cambia el enrutamiento (no toca RewriteRule del front
+#  controller, para no romper la configuración existente del hosting) —
+#  solo BLOQUEA acceso directo a lo que nunca debió ser público. Es
+#  puramente restrictivo: no puede romper una ruta legítima que ya pasaba
+#  por index.php.
+#
+#  Recomendación de fondo (ver informe): a futuro el DocumentRoot debería
+#  apuntar únicamente a public/, dejando todo lo demás fuera del alcance
+#  del servidor web. Mientras eso no se haga, este archivo es la red de
+#  seguridad mínima.
+# =====================================================
+
+Options -Indexes
+ServerSignature Off
+
+# Nunca listar contenido de carpetas sin index.
+<IfModule mod_autoindex.c>
+    IndexIgnore *
+</IfModule>
+
+# ── Bloquear archivos sensibles por nombre/patrón ──
+# Nota: _test_guard.php (la segunda capa de defensa que usan estos scripts)
+# también queda bloqueada por este mismo patrón — correcto, tampoco debería
+# poder pedirse directo por URL.
+<FilesMatch "(^\.env.*|\.sql$|\.log$|^error_log$|^migrar_.*\.php$|^diag_.*\.php$|^test_.*\.php$|^_.*\.php$|^verificar_.*\.php$|\.md$|\.txt$|composer\.(json|lock)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# ── Bloquear carpetas que son solo código/infra, nunca rutas públicas ──
+<IfModule mod_authz_core.c>
+    <IfModule mod_rewrite.c>
+        RewriteEngine On
+        RewriteRule ^(core|app|config|sql|cli|storage|logs|tests|deploy)/ - [F,L]
+    </IfModule>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <IfModule mod_rewrite.c>
+        RewriteEngine On
+        RewriteRule ^(core|app|config|sql|cli|storage|logs|tests|deploy)/ - [F,L]
+    </IfModule>
+</IfModule>
+
+# ── Rendimiento: comprimir texto/JS/CSS y cachear assets en el navegador ──
+# Los assets (public/assets) pesan poco (~500 KB en total) así que esto no
+# es crítico, pero con 250+ usuarios cargando el sidebar/DataTables en cada
+# vista, evita repetir esas ~500 KB por usuario en cada request.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css                "access plus 7 days"
+    ExpiresByType application/javascript  "access plus 7 days"
+    ExpiresByType image/png image/jpeg image/svg+xml image/webp "access plus 30 days"
+</IfModule>

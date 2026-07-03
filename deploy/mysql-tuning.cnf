@@ -1,0 +1,42 @@
+# =====================================================
+#  SAG_DEMO — tuning de MySQL/MariaDB para producción
+#  Copiar a: /etc/mysql/mysql.conf.d/99-sag-demo.cnf (Ubuntu/Debian + MySQL 8)
+#  o /etc/mysql/mariadb.conf.d/99-sag-demo.cnf (MariaDB)
+#  Después: systemctl restart mysql
+#
+#  Cálculo de referencia (servidor de 16 GB, ~6-7 GB dedicados a MySQL):
+#    innodb_buffer_pool_size ≈ 50-60% de la RAM dedicada a la BD.
+#  AJUSTAR según la RAM real del servidor contratado.
+# =====================================================
+
+[mysqld]
+# ── Memoria ──
+innodb_buffer_pool_size = 6G
+innodb_buffer_pool_instances = 4
+innodb_log_file_size = 512M
+innodb_flush_log_at_trx_commit = 1   # durabilidad completa — es dinero público, no se sacrifica por velocidad
+innodb_flush_method = O_DIRECT
+
+# ── Conexiones ──
+# pm.max_children (120, ver php-fpm-pool.conf) + margen para CLI/cron/backups.
+max_connections = 200
+wait_timeout = 180
+interactive_timeout = 180
+# Con Database.php reconectando automáticamente ante "gone away", este
+# timeout ya no debería causar errores visibles al usuario, pero conviene
+# mantenerlo generoso para no forzar reconexiones constantes.
+
+# ── Charset (coincide con DB_CHARSET del código) ──
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+
+# ── Diagnóstico de consultas lentas (para detectar el próximo cuello de
+#    botella ANTES de que tumbe el servidor, no después) ──
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/sag-demo-slow.log
+long_query_time = 2
+log_queries_not_using_indexes = 0
+
+# ── Seguridad básica ──
+local_infile = 0
+skip_name_resolve = 1
